@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
+import * as THREE from "three";
 import { Button } from "@/components/ui/button";
 import { useGraphData } from "../hooks/useGraphData";
+import { useForce3DLayout } from "../hooks/useForce3DLayout";
 import {
   GraphScene,
   computeCameraTarget,
@@ -11,7 +13,7 @@ import { FilterPanel } from "./FilterPanel";
 import { NodeDetailPanel } from "./NodeDetailPanel";
 import { ResizeHandle } from "./ResizeHandle";
 import { ErrorBoundary } from "./ErrorBoundary";
-import type { GraphNode, GraphData } from "../lib/types";
+import type { GraphNode, GraphData, VizSettings } from "../lib/types";
 
 /* Persist panel widths */
 function loadWidth(key: string, fallback: number): number {
@@ -25,12 +27,36 @@ function saveWidth(key: string, value: number) {
   try { localStorage.setItem(key, String(Math.round(value))); } catch { /* ignore */ }
 }
 
+const VIZ_STORAGE_KEY = "cbm-viz-v1";
+const DEFAULT_VIZ_SETTINGS: VizSettings = {
+  fogDensity: 0.0008,
+  focusRadius: 500,
+  focusFalloff: 2.0,
+  bundlingStrength: 0.55,
+  edgeSegments: 6,
+  force3D: true,
+};
+
+function loadVizSettings(): VizSettings {
+  try {
+    const raw = localStorage.getItem(VIZ_STORAGE_KEY);
+    if (!raw) return DEFAULT_VIZ_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<VizSettings>;
+    return { ...DEFAULT_VIZ_SETTINGS, ...parsed };
+  } catch {
+    return DEFAULT_VIZ_SETTINGS;
+  }
+}
+function saveVizSettings(s: VizSettings) {
+  try { localStorage.setItem(VIZ_STORAGE_KEY, JSON.stringify(s)); } catch { /* ignore */ }
+}
+
 interface GraphTabProps {
   project: string | null;
 }
 
 export function GraphTab({ project }: GraphTabProps) {
-  const { data, loading, error, fetchOverview } = useGraphData();
+  const { data: rawData, loading, error, fetchOverview } = useGraphData();
   const [highlightedIds, setHighlightedIds] = useState<Set<number> | null>(null);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
@@ -38,6 +64,28 @@ export function GraphTab({ project }: GraphTabProps) {
   const [showLabels, setShowLabels] = useState(true);
   const [leftWidth, setLeftWidth] = useState(() => loadWidth("cbm-left-w", 260));
   const [rightWidth, setRightWidth] = useState(() => loadWidth("cbm-right-w", 280));
+  const [vizSettings, setVizSettingsState] = useState<VizSettings>(() => loadVizSettings());
+
+  const setVizSettings = useCallback((updater: (prev: VizSettings) => VizSettings) => {
+    setVizSettingsState((prev) => {
+      const next = updater(prev);
+      saveVizSettings(next);
+      return next;
+    });
+  }, []);
+
+  /* Run a client-side 3D force simulation when enabled — the server layout
+   * is essentially 2D (z-range ≈ ⅓ x/y). Toggle from FilterPanel. */
+  const { data, running: force3DRunning, alpha: force3DAlpha } =
+    useForce3DLayout(rawData, vizSettings.force3D);
+
+  /* Focus center = position of the most-recently-clicked node, when one is
+   * selected. Used by NodeCloud to dim distant nodes radially. Memoized
+   * so its identity changes only when the selection moves. */
+  const focusCenter = useMemo<THREE.Vector3 | null>(() => {
+    if (!selectedNode) return null;
+    return new THREE.Vector3(selectedNode.x, selectedNode.y, selectedNode.z);
+  }, [selectedNode]);
 
   /* Filter state — all enabled by default */
   const [enabledLabels, setEnabledLabels] = useState<Set<string>>(new Set());
@@ -215,6 +263,8 @@ export function GraphTab({ project }: GraphTabProps) {
           onToggleShowLabels={() => setShowLabels((v) => !v)}
           onEnableAll={enableAll}
           onDisableAll={disableAll}
+          vizSettings={vizSettings}
+          onChangeVizSettings={setVizSettings}
         />
         <Sidebar
           nodes={filteredData.nodes}
@@ -242,6 +292,8 @@ export function GraphTab({ project }: GraphTabProps) {
             cameraTarget={cameraTarget}
             showLabels={showLabels}
             onNodeClick={handleNodeClick}
+            vizSettings={vizSettings}
+            focusCenter={focusCenter}
           />
         </ErrorBoundary>
 
@@ -259,6 +311,11 @@ export function GraphTab({ project }: GraphTabProps) {
           {highlightedIds && highlightedIds.size > 0 && (
             <p className="text-cyan-400/50 mt-0.5">
               {highlightedIds.size} selected
+            </p>
+          )}
+          {force3DRunning && (
+            <p className="text-primary/60 mt-0.5">
+              force3D · α {force3DAlpha.toFixed(2)}
             </p>
           )}
         </div>

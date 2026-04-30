@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { colorForLabel } from "../lib/colors";
-import type { GraphData } from "../lib/types";
+import type { GraphData, VizSettings } from "../lib/types";
 
 interface FilterPanelProps {
   data: GraphData;
@@ -12,6 +12,44 @@ interface FilterPanelProps {
   onToggleShowLabels: () => void;
   onEnableAll: () => void;
   onDisableAll: () => void;
+  vizSettings: VizSettings;
+  onChangeVizSettings: (updater: (prev: VizSettings) => VizSettings) => void;
+}
+
+function VizSlider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  format,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format: (v: number) => string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="flex items-center justify-between text-[10px] text-foreground/30 mb-1">
+        <span>{label}</span>
+        <span className="text-foreground/50 tabular-nums font-mono">{format(value)}</span>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full h-1 accent-primary cursor-pointer"
+      />
+    </label>
+  );
 }
 
 export function FilterPanel({
@@ -24,6 +62,8 @@ export function FilterPanel({
   onToggleShowLabels,
   onEnableAll,
   onDisableAll,
+  vizSettings,
+  onChangeVizSettings,
 }: FilterPanelProps) {
   const { labelCounts, edgeTypeCounts } = useMemo(() => {
     const lc = new Map<string, number>();
@@ -110,6 +150,63 @@ export function FilterPanel({
         </span>
         Show labels
       </button>
+
+      {/* Visual / 3D viz settings */}
+      <div className="pt-2 border-t border-border/30 space-y-2">
+        <p className="text-[10px] text-foreground/30 uppercase tracking-widest">Visual</p>
+        <button
+          onClick={() =>
+            onChangeVizSettings((p) => ({ ...p, force3D: !p.force3D }))
+          }
+          className={`inline-flex items-center gap-1.5 text-[11px] font-medium transition-all ${
+            vizSettings.force3D ? "text-primary" : "text-foreground/30"
+          }`}
+        >
+          <span
+            className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-all ${
+              vizSettings.force3D ? "border-primary bg-primary/20" : "border-foreground/15"
+            }`}
+          >
+            {vizSettings.force3D && <span className="text-primary text-[9px]">✓</span>}
+          </span>
+          3D force layout
+        </button>
+        <VizSlider
+          label="Fog density"
+          value={vizSettings.fogDensity}
+          min={0} max={0.005} step={0.0001}
+          format={(v) => v.toFixed(4)}
+          onChange={(v) => onChangeVizSettings((p) => ({ ...p, fogDensity: v }))}
+        />
+        <VizSlider
+          label="Focus radius"
+          value={vizSettings.focusRadius}
+          min={0} max={5000} step={50}
+          format={(v) => (v === 0 ? "off" : `${v.toFixed(0)}u`)}
+          onChange={(v) => onChangeVizSettings((p) => ({ ...p, focusRadius: v }))}
+        />
+        <VizSlider
+          label="Focus falloff"
+          value={vizSettings.focusFalloff}
+          min={0.5} max={4} step={0.1}
+          format={(v) => v.toFixed(1)}
+          onChange={(v) => onChangeVizSettings((p) => ({ ...p, focusFalloff: v }))}
+        />
+        <VizSlider
+          label="Edge bundling"
+          value={vizSettings.bundlingStrength}
+          min={0} max={1} step={0.05}
+          format={(v) => v.toFixed(2)}
+          onChange={(v) => onChangeVizSettings((p) => ({ ...p, bundlingStrength: v }))}
+        />
+        <VizSlider
+          label="Edge segments"
+          value={vizSettings.edgeSegments}
+          min={1} max={12} step={1}
+          format={(v) => (v === 1 ? "straight" : String(v))}
+          onChange={(v) => onChangeVizSettings((p) => ({ ...p, edgeSegments: v }))}
+        />
+      </div>
     </div>
   );
 }

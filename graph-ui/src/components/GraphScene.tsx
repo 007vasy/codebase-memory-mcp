@@ -8,7 +8,9 @@ import { NodeCloud } from "./NodeCloud";
 import { EdgeLines } from "./EdgeLines";
 import { NodeLabels } from "./NodeLabels";
 import { NodeTooltip } from "./NodeTooltip";
-import type { GraphData, GraphNode, LinkedProject } from "../lib/types";
+import type { GraphData, GraphNode, LinkedProject, VizSettings } from "../lib/types";
+
+const SCENE_BG_HEX = 0x06090f;
 
 /* ── Camera fly-to animation ────────────────────────────── */
 
@@ -90,6 +92,9 @@ interface GraphSceneProps {
   cameraTarget: CameraTarget | null;
   showLabels: boolean;
   onNodeClick: (node: GraphNode) => void;
+  vizSettings: VizSettings;
+  /** World-space focus point (selected node). Null when nothing selected. */
+  focusCenter: THREE.Vector3 | null;
 }
 
 export type { CameraTarget };
@@ -100,6 +105,8 @@ export function GraphScene({
   cameraTarget,
   showLabels,
   onNodeClick,
+  vizSettings,
+  focusCenter,
 }: GraphSceneProps) {
   const [hovered, setHovered] = useState<GraphNode | null>(null);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -112,6 +119,9 @@ export function GraphScene({
       gl={{ antialias: true, alpha: false }}
     >
       <color attach="background" args={["#06090f"]} />
+      {vizSettings.fogDensity > 0 && (
+        <fogExp2 attach="fog" args={[SCENE_BG_HEX, vizSettings.fogDensity]} />
+      )}
       <ambientLight intensity={0.5} />
       <pointLight position={[500, 500, 500]} intensity={0.6} />
       <pointLight
@@ -124,12 +134,17 @@ export function GraphScene({
         nodes={data.nodes}
         edges={data.edges}
         highlightedIds={highlightedIds}
+        bundlingStrength={vizSettings.bundlingStrength}
+        edgeSegments={vizSettings.edgeSegments}
       />
       <NodeCloud
         nodes={data.nodes}
         highlightedIds={highlightedIds}
         onHover={setHovered}
         onClick={onNodeClick}
+        focusCenter={focusCenter}
+        focusRadius={vizSettings.focusRadius}
+        focusFalloffExp={vizSettings.focusFalloff}
       />
       {showLabels && <NodeLabels nodes={data.nodes} highlightedIds={highlightedIds} />}
 
