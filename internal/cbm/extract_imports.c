@@ -28,6 +28,7 @@ static void parse_ruby_imports(CBMExtractCtx *ctx);
 static void parse_lua_imports(CBMExtractCtx *ctx);
 static void parse_generic_imports(CBMExtractCtx *ctx, const char *node_type);
 static void parse_wolfram_imports(CBMExtractCtx *ctx);
+static void parse_move_imports(CBMExtractCtx *ctx);
 
 // Helper: strip quotes from a string literal
 static char *strip_quotes(CBMArena *a, const char *s) {
@@ -847,6 +848,52 @@ static void parse_wolfram_imports(CBMExtractCtx *ctx) {
     walk_wolfram_imports(ctx, ctx->root);
 }
 
+// --- Move imports ---
+// `use std::vector;` lives under module > module_body. Walk into module_body
+// and collect every use_declaration; emit its text minus the `use ` prefix.
+static void parse_move_imports(CBMExtractCtx *ctx) {
+    CBMArena *a = ctx->arena;
+    TSTreeCursor cursor = ts_tree_cursor_new(ctx->root);
+    /* Descend: root → first child (module → module_body), then walk children. */
+    if (!ts_tree_cursor_goto_first_child(&cursor)) {
+        ts_tree_cursor_delete(&cursor);
+        return;
+    }
+    /* Locate the module_body child. */
+    bool found_body = false;
+    do {
+        TSNode n = ts_tree_cursor_current_node(&cursor);
+        if (strcmp(ts_node_type(n), "module_body") == 0) {
+            found_body = true;
+            break;
+        }
+    } while (ts_tree_cursor_goto_next_sibling(&cursor));
+    if (!found_body || !ts_tree_cursor_goto_first_child(&cursor)) {
+        ts_tree_cursor_delete(&cursor);
+        return;
+    }
+    do {
+        TSNode n = ts_tree_cursor_current_node(&cursor);
+        if (strcmp(ts_node_type(n), "use_declaration") != 0) {
+            continue;
+        }
+        char *full = cbm_node_text(a, n, ctx->source);
+        if (!full || !full[0]) {
+            continue;
+        }
+        if (strncmp(full, "use ", USE_PREFIX_LEN) == 0) {
+            full += USE_PREFIX_LEN;
+        }
+        size_t len = strlen(full);
+        if (len > 0 && full[len - SKIP_ONE] == ';') {
+            full[len - SKIP_ONE] = '\0';
+        }
+        CBMImport imp = {.local_name = path_last(a, full), .module_path = full};
+        cbm_imports_push(&ctx->result->imports, a, imp);
+    } while (ts_tree_cursor_goto_next_sibling(&cursor));
+    ts_tree_cursor_delete(&cursor);
+}
+
 // --- Main dispatch ---
 
 void cbm_extract_imports(CBMExtractCtx *ctx) {
@@ -937,6 +984,22 @@ void cbm_extract_imports(CBMExtractCtx *ctx) {
         break;
     case CBM_LANG_WOLFRAM:
         parse_wolfram_imports(ctx);
+        break;
+    case CBM_LANG_SOLIDITY:
+        /* Solidity: `import "./foo.sol";` — import_directive has `source` field. */
+        parse_generic_imports(ctx, "import_directive");
+        break;
+    case CBM_LANG_FUNC:
+        /* FunC (TON): `#include "stdlib.fc";` — generic text strip handles it. */
+        parse_generic_imports(ctx, "include_directive");
+        break;
+    case CBM_LANG_MOVE:
+    case CBM_LANG_APTOS_MOVE:
+    case CBM_LANG_SUI_MOVE:
+        /* Move/Aptos Move/Sui Move share the tree-sitter-move grammar.
+         * `use std::vector;` lives inside module > module_body, so the top-level
+         * generic walker doesn't see it. Descend one level. */
+        parse_move_imports(ctx);
         break;
     default:
         break;

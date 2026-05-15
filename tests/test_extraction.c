@@ -892,6 +892,151 @@ TEST(cuda_kernel) {
     PASS();
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+ * Group W: Web3 Smart-Contract Languages
+ * ═══════════════════════════════════════════════════════════════════ */
+
+/* --- Solidity contract + methods --- */
+TEST(solidity_contract) {
+    /* Vendored tree-sitter-solidity wraps call_expression's function field in an abstract
+     * `expression` node; raw call-callee extraction needs Solidity-specific logic that
+     * isn't wired yet, so we don't assert on calls here. Defs are reliable. */
+    CBMFileResult *r = extract(
+        "// SPDX-License-Identifier: MIT\n"
+        "pragma solidity ^0.8.20;\n"
+        "contract MyToken {\n"
+        "    address public owner;\n"
+        "    constructor() { owner = msg.sender; }\n"
+        "    modifier onlyOwner() { require(msg.sender == owner); _; }\n"
+        "    function transfer(address to, uint256 amount) public onlyOwner returns (bool) {\n"
+        "        return _safeTransfer(to, amount);\n"
+        "    }\n"
+        "    function _safeTransfer(address to, uint256 amount) internal returns (bool) {\n"
+        "        return true;\n"
+        "    }\n"
+        "}\n",
+        CBM_LANG_SOLIDITY, "t", "MyToken.sol");
+    ASSERT_NOT_NULL(r);
+    ASSERT_FALSE(r->has_error);
+    ASSERT(has_def(r, "Class", "MyToken"));
+    ASSERT(has_def_any(r, "transfer"));
+    ASSERT(has_def_any(r, "_safeTransfer"));
+    cbm_free_result(r);
+    PASS();
+}
+
+/* --- Solidity interface + library --- */
+TEST(solidity_interface_and_library) {
+    /* Solidity grammar emits a distinct "Interface" label for interface_declaration. */
+    CBMFileResult *r = extract("pragma solidity ^0.8.0;\n"
+                               "interface IERC20 {\n"
+                               "    function totalSupply() external view returns (uint256);\n"
+                               "}\n"
+                               "library SafeMath {\n"
+                               "    function add(uint256 a, uint256 b) internal pure returns "
+                               "(uint256) { return a + b; }\n"
+                               "}\n",
+                               CBM_LANG_SOLIDITY, "t", "IERC20.sol");
+    ASSERT_NOT_NULL(r);
+    ASSERT_FALSE(r->has_error);
+    ASSERT(has_def_any(r, "IERC20"));
+    ASSERT(has_def_any(r, "SafeMath"));
+    ASSERT(has_def_any(r, "add"));
+    cbm_free_result(r);
+    PASS();
+}
+
+/* --- Solidity import --- */
+TEST(solidity_import) {
+    CBMFileResult *r =
+        extract("pragma solidity ^0.8.0;\n"
+                "import \"@openzeppelin/contracts/token/ERC20/ERC20.sol\";\n"
+                "import {Ownable} from \"./access/Ownable.sol\";\n"
+                "contract Foo {}\n",
+                CBM_LANG_SOLIDITY, "t", "Foo.sol");
+    ASSERT_NOT_NULL(r);
+    ASSERT_FALSE(r->has_error);
+    ASSERT_GT(r->imports.count, 0);
+    cbm_free_result(r);
+    PASS();
+}
+
+/* --- Move module + function ---
+ * NOTE: tree-sitter-grammars/tree-sitter-move has struct_definition commented out
+ * (declared in the keyword list but no parse rule), so Move struct extraction is not
+ * possible with the current vendored grammar. function_item, use_declaration and
+ * call_expression do parse correctly. */
+TEST(move_module) {
+    CBMFileResult *r =
+        extract("module 0x1::coin {\n"
+                "    use std::signer;\n"
+                "    public fun mint(account: &signer, amount: u64): u64 {\n"
+                "        let _addr = signer::address_of(account);\n"
+                "        amount\n"
+                "    }\n"
+                "}\n",
+                CBM_LANG_MOVE, "t", "coin.move");
+    ASSERT_NOT_NULL(r);
+    ASSERT_FALSE(r->has_error);
+    ASSERT(has_def(r, "Function", "mint"));
+    cbm_free_result(r);
+    PASS();
+}
+
+/* --- Move call + use --- */
+TEST(move_call_and_use) {
+    CBMFileResult *r =
+        extract("module 0x42::demo {\n"
+                "    use std::vector;\n"
+                "    public fun make(): u64 {\n"
+                "        let v = vector::empty<u8>();\n"
+                "        vector::push_back(&mut v, 1);\n"
+                "        1\n"
+                "    }\n"
+                "}\n",
+                CBM_LANG_MOVE, "t", "demo.move");
+    ASSERT_NOT_NULL(r);
+    ASSERT_FALSE(r->has_error);
+    ASSERT(has_def(r, "Function", "make"));
+    ASSERT(has_call(r, "push_back"));
+    ASSERT_GT(r->imports.count, 0);
+    cbm_free_result(r);
+    PASS();
+}
+
+/* --- FunC (TON) function --- */
+TEST(func_ton_function) {
+    CBMFileResult *r =
+        extract("#include \"stdlib.fc\";\n"
+                "() recv_internal(int my_balance, int msg_value, cell in_msg, slice in_msg_body) "
+                "impure {\n"
+                "    return ();\n"
+                "}\n"
+                "int get_total() method_id {\n"
+                "    return 42;\n"
+                "}\n",
+                CBM_LANG_FUNC, "t", "main.fc");
+    ASSERT_NOT_NULL(r);
+    ASSERT_FALSE(r->has_error);
+    ASSERT(has_def_any(r, "recv_internal"));
+    ASSERT(has_def_any(r, "get_total"));
+    cbm_free_result(r);
+    PASS();
+}
+
+/* --- FunC (TON) include --- */
+TEST(func_ton_include) {
+    CBMFileResult *r = extract("#include \"imports/stdlib.fc\";\n"
+                               "#include \"imports/utils.fc\";\n"
+                               "() main() impure { return (); }\n",
+                               CBM_LANG_FUNC, "t", "contract.fc");
+    ASSERT_NOT_NULL(r);
+    ASSERT_FALSE(r->has_error);
+    ASSERT_GT(r->imports.count, 0);
+    cbm_free_result(r);
+    PASS();
+}
+
 /* --- Python decorator --- */
 TEST(python_decorator) {
     CBMFileResult *r = extract("class Router:\n    @staticmethod\n    def route(path: str):\n      "
@@ -2223,6 +2368,16 @@ SUITE(extraction) {
     RUN_TEST(cobol_paragraph);
     RUN_TEST(verilog_module);
     RUN_TEST(cuda_kernel);
+
+    /* Web3 smart contracts */
+    RUN_TEST(solidity_contract);
+    RUN_TEST(solidity_interface_and_library);
+    RUN_TEST(solidity_import);
+    RUN_TEST(move_module);
+    RUN_TEST(move_call_and_use);
+    RUN_TEST(func_ton_function);
+    RUN_TEST(func_ton_include);
+
     RUN_TEST(python_decorator);
     RUN_TEST(ts_interface);
     RUN_TEST(tsx_component);

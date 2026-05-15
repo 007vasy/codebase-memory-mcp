@@ -303,10 +303,12 @@ static CBMLanguage detect_file_language(const char *entry_name, const char *abs_
     if (lang == CBM_LANG_COUNT) {
         return CBM_LANG_COUNT;
     }
-    /* Special: .m files need content-based disambiguation */
+    /* Special: .m and .move files need content-based disambiguation */
     const char *dot = strrchr(entry_name, '.');
     if (dot && strcmp(dot, ".m") == 0) {
         lang = cbm_disambiguate_m(abs_path);
+    } else if (dot && strcmp(dot, ".move") == 0) {
+        lang = cbm_disambiguate_move(abs_path);
     }
     /* Check ignored JSON files */
     if (lang == CBM_LANG_JSON && str_in_list(entry_name, IGNORED_JSON_FILES)) {

@@ -39,6 +39,12 @@ const char *cbm_language_name(CBMLanguage lang);
  * On read failure, defaults to CBM_LANG_MATLAB. */
 CBMLanguage cbm_disambiguate_m(const char *path);
 
+/* Disambiguate .move files by reading first 8KB of content.
+ * Returns CBM_LANG_APTOS_MOVE (aptos_framework::, etc.), CBM_LANG_SUI_MOVE
+ * (sui::, TxContext, etc.), or CBM_LANG_MOVE (default).
+ * On read failure, defaults to CBM_LANG_MOVE. */
+CBMLanguage cbm_disambiguate_move(const char *path);
+
 /* ── Gitignore pattern matching ──────────────────────────────────── */
 
 typedef struct cbm_gitignore cbm_gitignore_t;

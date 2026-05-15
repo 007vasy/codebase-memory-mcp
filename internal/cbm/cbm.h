@@ -166,6 +166,8 @@ typedef enum {
     CBM_LANG_SOSL,
     CBM_LANG_KUSTOMIZE, // kustomization.yaml — Kubernetes overlay tool
     CBM_LANG_K8S,       // Generic Kubernetes manifest (apiVersion: detected)
+    CBM_LANG_APTOS_MOVE, // Aptos Move (.move + aptos_framework markers)
+    CBM_LANG_SUI_MOVE,   // Sui Move (.move + sui:: markers)
     CBM_LANG_COUNT
 } CBMLanguage;
 

@@ -714,6 +714,8 @@ static const char *LANG_NAMES[CBM_LANG_COUNT] = {
     [CBM_LANG_WOLFRAM] = "Wolfram",
     [CBM_LANG_KUSTOMIZE] = "Kustomize",
     [CBM_LANG_K8S] = "Kubernetes",
+    [CBM_LANG_APTOS_MOVE] = "Aptos Move",
+    [CBM_LANG_SUI_MOVE] = "Sui Move",
     [CBM_LANG_SOLIDITY] = "Solidity",
     [CBM_LANG_TYPST] = "Typst",
     [CBM_LANG_GDSCRIPT] = "GDScript",
@@ -970,4 +972,44 @@ CBMLanguage cbm_disambiguate_m(const char *path) {
     }
 
     return CBM_LANG_MATLAB;
+}
+
+/* ── .move file disambiguation (Aptos vs Sui vs generic Move) ────────── */
+
+static bool has_aptos_markers(const char *buf) {
+    return str_contains(buf, "aptos_framework::") || str_contains(buf, "aptos_std::") ||
+           str_contains(buf, "aptos_token::") || str_contains(buf, "0x1::aptos_") ||
+           str_contains(buf, "use aptos_framework") || str_contains(buf, "use aptos_std");
+}
+
+static bool has_sui_markers(const char *buf) {
+    /* Sui's framework lives at 0x2; common idioms include `use sui::transfer`,
+     * `sui::object::`, and `TxContext`. */
+    return str_contains(buf, "use sui::") || str_contains(buf, "sui::object::") ||
+           str_contains(buf, "sui::transfer") || str_contains(buf, "sui::tx_context") ||
+           str_contains(buf, "&mut TxContext") || str_contains(buf, "0x2::sui::");
+}
+
+CBMLanguage cbm_disambiguate_move(const char *path) {
+    if (!path) {
+        return CBM_LANG_MOVE;
+    }
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        return CBM_LANG_MOVE;
+    }
+    /* Read first 8KB — Move project files are usually small and `use` directives
+     * cluster at the top of the module. */
+    char buf[CBM_SZ_8K + SKIP_ONE];
+    size_t n = fread(buf, SKIP_ONE, CBM_SZ_8K, f);
+    buf[n] = '\0';
+    (void)fclose(f);
+
+    if (has_aptos_markers(buf)) {
+        return CBM_LANG_APTOS_MOVE;
+    }
+    if (has_sui_markers(buf)) {
+        return CBM_LANG_SUI_MOVE;
+    }
+    return CBM_LANG_MOVE;
 }

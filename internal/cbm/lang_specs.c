@@ -1379,7 +1379,8 @@ static const char *move_branch_types[] = {"if_expression", "while_expression", "
                                           NULL};
 static const char *move_var_types[] = {"let", "const", NULL};
 static const char *move_assign_types[] = {"assignment_expression", NULL};
-static const char *move_module_types[] = {"source_file", NULL};
+/* Move grammar root node is "module", not "source_file". */
+static const char *move_module_types[] = {"module", NULL};
 static const char *squirrel_func_types[] = {"function_declaration", "anonymous_function",
                                             "lambda_expression", NULL};
 static const char *squirrel_class_types[] = {"class_declaration", "enum_declaration", NULL};
@@ -1393,7 +1394,8 @@ static const char *squirrel_module_types[] = {"source_file", NULL};
 static const char *func_func_types[] = {"function_definition", NULL};
 static const char *func_call_types[] = {"method_call", NULL};
 static const char *func_import_types[] = {"include_directive", NULL};
-static const char *func_module_types[] = {"source_file", NULL};
+/* FunC (TON) grammar root node is "translation_unit", not "source_file". */
+static const char *func_module_types[] = {"translation_unit", NULL};
 static const char *regex_module_types[] = {"pattern", NULL};
 static const char *jsdoc_module_types[] = {"document", NULL};
 static const char *rst_module_types[] = {"document", NULL};
@@ -2401,6 +2403,18 @@ static const CBMLangSpec lang_specs[CBM_LANG_COUNT] = {
     [CBM_LANG_K8S] = {CBM_LANG_K8S, yaml_var_types, empty_types, empty_types, yaml_module_types,
                       empty_types, empty_types, empty_types, empty_types, empty_types, empty_types,
                       empty_types, NULL, empty_types, NULL, NULL, tree_sitter_yaml},
+
+    // CBM_LANG_APTOS_MOVE — Aptos Move dialect, shares tree_sitter_move grammar
+    [CBM_LANG_APTOS_MOVE] = {CBM_LANG_APTOS_MOVE, move_func_types, move_class_types, empty_types,
+                             move_module_types, move_call_types, move_import_types, empty_types,
+                             move_branch_types, move_var_types, move_assign_types, empty_types,
+                             NULL, empty_types, NULL, NULL, tree_sitter_move},
+
+    // CBM_LANG_SUI_MOVE — Sui Move dialect, shares tree_sitter_move grammar
+    [CBM_LANG_SUI_MOVE] = {CBM_LANG_SUI_MOVE, move_func_types, move_class_types, empty_types,
+                           move_module_types, move_call_types, move_import_types, empty_types,
+                           move_branch_types, move_var_types, move_assign_types, empty_types,
+                           NULL, empty_types, NULL, NULL, tree_sitter_move},
 
 };
 
