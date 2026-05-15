@@ -978,6 +978,11 @@ TEST(lang_ext_func) {
     PASS();
 }
 
+TEST(lang_ext_tact) {
+    ASSERT_EQ(cbm_language_for_extension(".tact"), CBM_LANG_TACT);
+    PASS();
+}
+
 TEST(lang_ext_rst) {
     ASSERT_EQ(cbm_language_for_extension(".rst"), CBM_LANG_RST);
     PASS();
@@ -1286,6 +1291,7 @@ SUITE(language) {
     RUN_TEST(lang_ext_move);
     RUN_TEST(lang_ext_squirrel);
     RUN_TEST(lang_ext_func);
+    RUN_TEST(lang_ext_tact);
     RUN_TEST(lang_ext_rst);
     RUN_TEST(lang_ext_beancount);
     RUN_TEST(lang_ext_mermaid);

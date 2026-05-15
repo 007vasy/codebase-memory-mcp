@@ -993,6 +993,10 @@ void cbm_extract_imports(CBMExtractCtx *ctx) {
         /* FunC (TON): `#include "stdlib.fc";` — generic text strip handles it. */
         parse_generic_imports(ctx, "include_directive");
         break;
+    case CBM_LANG_TACT:
+        /* Tact (TON): `import "@stdlib/deploy";` — generic walker handles it. */
+        parse_generic_imports(ctx, "import");
+        break;
     case CBM_LANG_MOVE:
     case CBM_LANG_APTOS_MOVE:
     case CBM_LANG_SUI_MOVE:

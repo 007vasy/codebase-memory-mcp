@@ -536,6 +536,9 @@ static const ext_entry_t EXT_TABLE[] = {
     /* SOSL */
     {".sosl", CBM_LANG_SOSL},
 
+    /* Tact (TON smart contracts) */
+    {".tact", CBM_LANG_TACT},
+
     /* Scheme */
     {".ss", CBM_LANG_SCHEME},
 
@@ -716,6 +719,7 @@ static const char *LANG_NAMES[CBM_LANG_COUNT] = {
     [CBM_LANG_K8S] = "Kubernetes",
     [CBM_LANG_APTOS_MOVE] = "Aptos Move",
     [CBM_LANG_SUI_MOVE] = "Sui Move",
+    [CBM_LANG_TACT] = "Tact",
     [CBM_LANG_SOLIDITY] = "Solidity",
     [CBM_LANG_TYPST] = "Typst",
     [CBM_LANG_GDSCRIPT] = "GDScript",

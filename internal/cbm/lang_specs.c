@@ -161,6 +161,7 @@ extern const TSLanguage *tree_sitter_gomod(void);
 extern const TSLanguage *tree_sitter_apex(void);
 extern const TSLanguage *tree_sitter_soql(void);
 extern const TSLanguage *tree_sitter_sosl(void);
+extern const TSLanguage *tree_sitter_tact(void);
 
 // -- Empty sentinel --
 static const char *empty_types[] = {NULL};
@@ -1396,6 +1397,17 @@ static const char *func_call_types[] = {"method_call", NULL};
 static const char *func_import_types[] = {"include_directive", NULL};
 /* FunC (TON) grammar root node is "translation_unit", not "source_file". */
 static const char *func_module_types[] = {"translation_unit", NULL};
+
+/* ==================== TACT (TON) ==================== */
+static const char *tact_func_types[] = {"global_function",    "init_function",
+                                        "receive_function",   "external_function",
+                                        "bounced_function",   "asm_function",
+                                        "native_function",    "storage_function",
+                                        NULL};
+static const char *tact_class_types[] = {"contract", "trait", "struct", "message", NULL};
+static const char *tact_call_types[] = {"method_call_expression", "static_call_expression", NULL};
+static const char *tact_import_types[] = {"import", NULL};
+static const char *tact_module_types[] = {"source_file", NULL};
 static const char *regex_module_types[] = {"pattern", NULL};
 static const char *jsdoc_module_types[] = {"document", NULL};
 static const char *rst_module_types[] = {"document", NULL};
@@ -2415,6 +2427,12 @@ static const CBMLangSpec lang_specs[CBM_LANG_COUNT] = {
                            move_module_types, move_call_types, move_import_types, empty_types,
                            move_branch_types, move_var_types, move_assign_types, empty_types,
                            NULL, empty_types, NULL, NULL, tree_sitter_move},
+
+    // CBM_LANG_TACT — TON high-level smart-contract language
+    [CBM_LANG_TACT] = {CBM_LANG_TACT, tact_func_types, tact_class_types, empty_types,
+                       tact_module_types, tact_call_types, tact_import_types, empty_types,
+                       empty_types, empty_types, empty_types, empty_types, NULL, empty_types,
+                       NULL, NULL, tree_sitter_tact},
 
 };
 

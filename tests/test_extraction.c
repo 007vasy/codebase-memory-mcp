@@ -1037,6 +1037,29 @@ TEST(func_ton_include) {
     PASS();
 }
 
+/* --- Tact (TON) contract + receive + getter --- */
+TEST(tact_contract) {
+    CBMFileResult *r = extract(
+        "import \"@stdlib/deploy\";\n"
+        "struct Payload {\n    amount: Int;\n}\n"
+        "contract Counter {\n"
+        "    counter: Int = 0;\n"
+        "    init() {}\n"
+        "    receive(msg: Payload) {\n"
+        "        self.counter = self.counter + msg.amount;\n"
+        "    }\n"
+        "    get fun current(): Int {\n        return self.counter;\n    }\n"
+        "}\n",
+        CBM_LANG_TACT, "t", "counter.tact");
+    ASSERT_NOT_NULL(r);
+    ASSERT_FALSE(r->has_error);
+    ASSERT(has_def_any(r, "Counter"));
+    ASSERT(has_def_any(r, "Payload"));
+    ASSERT_GT(r->imports.count, 0);
+    cbm_free_result(r);
+    PASS();
+}
+
 /* --- Python decorator --- */
 TEST(python_decorator) {
     CBMFileResult *r = extract("class Router:\n    @staticmethod\n    def route(path: str):\n      "
@@ -2377,6 +2400,7 @@ SUITE(extraction) {
     RUN_TEST(move_call_and_use);
     RUN_TEST(func_ton_function);
     RUN_TEST(func_ton_include);
+    RUN_TEST(tact_contract);
 
     RUN_TEST(python_decorator);
     RUN_TEST(ts_interface);
