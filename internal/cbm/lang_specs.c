@@ -162,6 +162,7 @@ extern const TSLanguage *tree_sitter_apex(void);
 extern const TSLanguage *tree_sitter_soql(void);
 extern const TSLanguage *tree_sitter_sosl(void);
 extern const TSLanguage *tree_sitter_tact(void);
+extern const TSLanguage *tree_sitter_daml(void);
 
 // -- Empty sentinel --
 static const char *empty_types[] = {NULL};
@@ -1408,6 +1409,17 @@ static const char *tact_class_types[] = {"contract", "trait", "struct", "message
 static const char *tact_call_types[] = {"method_call_expression", "static_call_expression", NULL};
 static const char *tact_import_types[] = {"import", NULL};
 static const char *tact_module_types[] = {"source_file", NULL};
+
+/* ==================== DAML (Canton) ==================== */
+/* Daml derives from Haskell; this grammar adds template/choice as
+ * dedicated nodes — the load-bearing distinction for Canton repos. */
+static const char *daml_func_types[] = {"function", "signature", NULL};
+static const char *daml_class_types[] = {"data_type", "newtype", "class_decl",
+                                         "instance_decl", "template", NULL};
+/* Daml choices: distinct from regular function/data decls. */
+static const char *daml_field_types[] = {"choice", NULL};
+static const char *daml_import_types[] = {"import", NULL};
+static const char *daml_module_types[] = {"module", NULL};
 static const char *regex_module_types[] = {"pattern", NULL};
 static const char *jsdoc_module_types[] = {"document", NULL};
 static const char *rst_module_types[] = {"document", NULL};
@@ -2433,6 +2445,12 @@ static const CBMLangSpec lang_specs[CBM_LANG_COUNT] = {
                        tact_module_types, tact_call_types, tact_import_types, empty_types,
                        empty_types, empty_types, empty_types, empty_types, NULL, empty_types,
                        NULL, NULL, tree_sitter_tact},
+
+    // CBM_LANG_DAML — Canton contract language (Haskell-derived; adds template/choice)
+    [CBM_LANG_DAML] = {CBM_LANG_DAML, daml_func_types, daml_class_types, daml_field_types,
+                       daml_module_types, empty_types, daml_import_types, empty_types,
+                       empty_types, empty_types, empty_types, empty_types, NULL, empty_types,
+                       NULL, NULL, tree_sitter_daml},
 
 };
 

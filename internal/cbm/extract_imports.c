@@ -997,6 +997,10 @@ void cbm_extract_imports(CBMExtractCtx *ctx) {
         /* Tact (TON): `import "@stdlib/deploy";` — generic walker handles it. */
         parse_generic_imports(ctx, "import");
         break;
+    case CBM_LANG_DAML:
+        /* Daml (Canton): Haskell-style `import Foo.Bar`. */
+        parse_generic_imports(ctx, "import");
+        break;
     case CBM_LANG_MOVE:
     case CBM_LANG_APTOS_MOVE:
     case CBM_LANG_SUI_MOVE:

@@ -169,6 +169,7 @@ typedef enum {
     CBM_LANG_APTOS_MOVE, // Aptos Move (.move + aptos_framework markers)
     CBM_LANG_SUI_MOVE,   // Sui Move (.move + sui:: markers)
     CBM_LANG_TACT,       // Tact — TON high-level smart contract language (.tact)
+    CBM_LANG_DAML,       // Daml — Canton blockchain contract language (.daml)
     CBM_LANG_COUNT
 } CBMLanguage;
 
