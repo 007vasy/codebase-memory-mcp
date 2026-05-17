@@ -584,6 +584,60 @@ TEST(lang_m_default_on_read_fail) {
     PASS();
 }
 
+/* ── .move disambiguation (Aptos vs Sui vs generic Move) ─────────── */
+
+TEST(lang_move_aptos) {
+    char path[256];
+    snprintf(path, sizeof(path), "%s/test_lang_aptos.move", cbm_tmpdir());
+    FILE *f = fopen(path, "w");
+    ASSERT_NOT_NULL(f);
+    fprintf(f, "module 0x1::my_coin {\n"
+               "    use aptos_framework::coin;\n"
+               "    use aptos_std::table::{Self, Table};\n"
+               "    public fun mint() {}\n"
+               "}\n");
+    fclose(f);
+    ASSERT_EQ(cbm_disambiguate_move(path), CBM_LANG_APTOS_MOVE);
+    remove(path);
+    PASS();
+}
+
+TEST(lang_move_sui) {
+    char path[256];
+    snprintf(path, sizeof(path), "%s/test_lang_sui.move", cbm_tmpdir());
+    FILE *f = fopen(path, "w");
+    ASSERT_NOT_NULL(f);
+    fprintf(f, "module my_pkg::my_obj {\n"
+               "    use sui::object;\n"
+               "    use sui::transfer;\n"
+               "    public entry fun create(ctx: &mut TxContext) {}\n"
+               "}\n");
+    fclose(f);
+    ASSERT_EQ(cbm_disambiguate_move(path), CBM_LANG_SUI_MOVE);
+    remove(path);
+    PASS();
+}
+
+TEST(lang_move_plain) {
+    char path[256];
+    snprintf(path, sizeof(path), "%s/test_lang_move_plain.move", cbm_tmpdir());
+    FILE *f = fopen(path, "w");
+    ASSERT_NOT_NULL(f);
+    fprintf(f, "module 0x42::demo {\n"
+               "    use std::vector;\n"
+               "    public fun make(): u64 { 1 }\n"
+               "}\n");
+    fclose(f);
+    ASSERT_EQ(cbm_disambiguate_move(path), CBM_LANG_MOVE);
+    remove(path);
+    PASS();
+}
+
+TEST(lang_move_default_on_read_fail) {
+    ASSERT_EQ(cbm_disambiguate_move("/tmp/nonexistent_file_12345.move"), CBM_LANG_MOVE);
+    PASS();
+}
+
 /* --- New languages (auto-generated) --- */
 TEST(lang_ext_solidity) {
     ASSERT_EQ(cbm_language_for_extension(".sol"), CBM_LANG_SOLIDITY);
@@ -924,6 +978,16 @@ TEST(lang_ext_func) {
     PASS();
 }
 
+TEST(lang_ext_tact) {
+    ASSERT_EQ(cbm_language_for_extension(".tact"), CBM_LANG_TACT);
+    PASS();
+}
+
+TEST(lang_ext_daml) {
+    ASSERT_EQ(cbm_language_for_extension(".daml"), CBM_LANG_DAML);
+    PASS();
+}
+
 TEST(lang_ext_rst) {
     ASSERT_EQ(cbm_language_for_extension(".rst"), CBM_LANG_RST);
     PASS();
@@ -1161,6 +1225,12 @@ SUITE(language) {
     RUN_TEST(lang_m_matlab);
     RUN_TEST(lang_m_default_on_read_fail);
 
+    /* .move disambiguation */
+    RUN_TEST(lang_move_aptos);
+    RUN_TEST(lang_move_sui);
+    RUN_TEST(lang_move_plain);
+    RUN_TEST(lang_move_default_on_read_fail);
+
     /* Go test ports */
     /* New languages */
     RUN_TEST(lang_ext_solidity);
@@ -1226,6 +1296,8 @@ SUITE(language) {
     RUN_TEST(lang_ext_move);
     RUN_TEST(lang_ext_squirrel);
     RUN_TEST(lang_ext_func);
+    RUN_TEST(lang_ext_tact);
+    RUN_TEST(lang_ext_daml);
     RUN_TEST(lang_ext_rst);
     RUN_TEST(lang_ext_beancount);
     RUN_TEST(lang_ext_mermaid);

@@ -100,6 +100,42 @@ Languages like **Dockerfile**, **docker-compose**, **Kubernetes manifests**, and
 - Register the pass in `pipeline.c`.
 - Add tests in `tests/test_pipeline.c` following the `TEST(infra_is_dockerfile)` and `TEST(k8s_extract_manifest)` patterns.
 
+### Web3 / smart-contract languages
+
+The following chains are first-class via tree-sitter grammars:
+
+| Chain / ecosystem | Language(s) | Enum | Notes |
+| --- | --- | --- | --- |
+| Ethereum (EVM) | Solidity | `CBM_LANG_SOLIDITY` | `.sol` |
+| Starknet | Cairo | `CBM_LANG_CAIRO` | `.cairo` |
+| Fuel | Sway | `CBM_LANG_SWAY` | `.sw` |
+| TON | FunC (low-level) | `CBM_LANG_FUNC` | `.fc` |
+| TON | Tact (high-level) | `CBM_LANG_TACT` | `.tact` |
+| Aptos | Move | `CBM_LANG_APTOS_MOVE` | `.move`, content-sniffed |
+| Sui | Move | `CBM_LANG_SUI_MOVE` | `.move`, content-sniffed |
+| Generic Move | Move | `CBM_LANG_MOVE` | `.move` fallback |
+| Canton | Daml | `CBM_LANG_DAML` | `.daml` |
+
+**.move disambiguation.** `.move` files do not name their dialect in the
+extension. `cbm_disambiguate_move()` reads the first 8KB and looks for
+`aptos_framework::` / `aptos_std::` / `aptos_token::` (→ Aptos) or `sui::` /
+`TxContext` / `0x2::sui::` (→ Sui). Without markers, files fall back to
+plain `CBM_LANG_MOVE`. Mirrors the existing `cbm_disambiguate_m()` pattern
+used for ObjC / Magma / MATLAB.
+
+**Known grammar gaps**
+- The vendored `tree-sitter-grammars/tree-sitter-move` has `struct_definition`
+  commented out in `_declaration_statement` — Move structs cannot be parsed
+  as definitions with this grammar. Functions, `use` declarations, and call
+  expressions do parse correctly.
+- Solidity's `call_expression` wraps its callee in an abstract `expression`
+  supertype that the generic callee extractor doesn't unwrap. Defs and
+  imports are covered; calls need a Solidity-specific descent (follow-up).
+- `tree-sitter-daml` (ProtasSemyon fork) is single-maintainer and has low
+  community signal. The code was security-audited before vendoring (see
+  the Daml commit message). Replace if Digital Asset publishes an official
+  grammar.
+
 ## Commit Format
 
 Use conventional commits: `type(scope): description`
